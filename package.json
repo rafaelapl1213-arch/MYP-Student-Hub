@@ -1,7 +1,7 @@
 {
   "name": "myp-student-hub",
   "productName": "MYP Student Hub",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "MYP Student Hub 2 — timetable, tasks, grades, reports, study and sync for IB MYP/DP students",
   "main": "dist-electron/main.cjs",
   "author": "MYP Student Hub",

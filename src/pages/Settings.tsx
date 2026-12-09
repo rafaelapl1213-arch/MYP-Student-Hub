@@ -514,8 +514,8 @@ function About() {
   return (
     <Card title="Privacy & about">
       <div className="text-[13px] text-muted space-y-2 leading-relaxed">
-        <p><b className="text-ink">Your data stays on this Mac.</b> MYP Student Hub stores everything in a local SQLite database. There is no account, no cloud sync, no analytics, no advertising and no telemetry.</p>
-        <p>The app makes network requests only when you explicitly use optional features: local AI talks to Ollama on 127.0.0.1 (this computer), and links you click open in your browser.</p>
+        <p><b className="text-ink">Your data stays under your control.</b> Student Hub stores academic records locally and supports optional account-based cloud synchronization through Supabase. Community sharing is optional.</p>
+        <p>Network access is used for enabled cloud features, supported AI providers and application update checks. Local AI uses Ollama on your computer. External links open in your browser.</p>
         <p>Indicative grades are calculations from your own records. Official MYP grades are awarded by your teachers and the IB.</p>
         {info && <p className="text-[12px] text-subtle">Version {info.version} · Electron {info.electron} · {info.platform} {info.arch}</p>}
       </div>

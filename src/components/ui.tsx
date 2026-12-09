@@ -185,6 +185,12 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function Modal({ open, onClose, title, children, footer, width = 560, description }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; width?: number; description?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -195,7 +201,7 @@ export function Modal({ open, onClose, title, children, footer, width = 560, des
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
       if (e.key === 'Tab' && ref.current) {
         const f = [...ref.current.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.hasAttribute('disabled'));
@@ -210,7 +216,7 @@ export function Modal({ open, onClose, title, children, footer, width = 560, des
       window.removeEventListener('keydown', key, true);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="overlay-root modal-root fixed inset-0 z-50 flex items-start justify-center pt-[8vh] px-4 animate-fade">

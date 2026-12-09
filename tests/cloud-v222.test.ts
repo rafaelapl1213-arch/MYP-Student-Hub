@@ -167,7 +167,7 @@ describe.skipIf(!pgAvailable)('2.2.2 security & community migration on real Post
       expect(APP_BUILD).toBe(20202);
       expect(buildNumber('2.2.1')).toBeLessThan(buildNumber('2.2.2'));
       expect(buildNumber('2.10.0')).toBeGreaterThan(buildNumber('2.9.9'));
-      expect(JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8')).version).toBe('2.2.2');
+      expect(JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8')).version).toBe('2.2.3');
     });
     it('an older app build with the SAME schema cannot overwrite a record a newer build saved', async () => {
       const { c } = await member();

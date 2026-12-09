@@ -550,6 +550,12 @@ export class AppDatabase {
   /** Delete a record and tidy up references. Every affected row is logged for sync. */
   remove(t: string, id: string) {
     this.assertTable(t);
+    if (t === 'academic_years') {
+      throw new DbError(
+        'Academic years require the dedicated year deletion process.',
+        'VALIDATION'
+      );
+    }
     const existing = this.get(t, id) as any;
     if (existing) this.assertWritable(t, [existing]);
     const touched = new Set<string>([t]);

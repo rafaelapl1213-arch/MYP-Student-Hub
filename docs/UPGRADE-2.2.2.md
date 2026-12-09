@@ -66,6 +66,8 @@ MYP_REQUIRE_PG=1 MYP_PG_BIN="$(brew --prefix postgresql@16)/bin" npm test
 
 1. Optional but sensible: back up first (Supabase CLI `supabase db dump`, or Database → Backups).
 2. **SQL Editor** → paste the whole of `supabase/migrations/20261209000000_v222_security_community.sql` → **Run**. It is additive and safe to run again.
+   - Immediately afterwards, run the entire `supabase/migrations/20261209010000_account_deletion_fix.sql` file.
+   - Always apply this hotfix after the main 2.2.2 migration, including when rerunning migrations.
 3. **SQL Editor** → paste `supabase/verify-cloud.sql` → **Run**. Every row must say `ok`. If a row says "missing — run the 2.2.2 migration", step 2 didn't complete.
 4. **Create invitations** for new students; see `docs/OWNER-SETUP.md` → *Invitations*:
 

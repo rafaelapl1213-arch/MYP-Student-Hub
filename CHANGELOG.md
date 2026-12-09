@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.3 (2026-12-09)
+
+### Fixes
+- Fixed keyboard focus loss while typing in confirmation dialogs.
+- Fixed interrupted typing when editing timetable headings.
+- Updated privacy information to reflect optional cloud synchronization.
+- Blocked unsafe direct deletion of academic years.
+
+### Compatibility
+- No local database schema changes.
+- No new cloud migration is introduced by this patch.
+- Existing academic records and settings remain compatible.
+
+### Verification
+- All 479 unit and integration tests passed; zero skipped.
+- 33 desktop end-to-end checks passed.
+- 15 web/PWA end-to-end checks passed.
+
 ## 2.2.2 (2026-12-08)
 
 The app name, bundle id, data folder and local database (still **schema 6**) are unchanged. Opening a 2.2.1 or 2.2.0 database writes nothing. The packaged app was rehearsed on every historical fixture from 1.0.0 to 2.2.0.

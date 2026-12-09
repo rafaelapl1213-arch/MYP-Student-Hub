@@ -32,6 +32,10 @@ An older app refuses to open a newer database (`NEWER_SCHEMA`) instead of damagi
 | `20261208000000_v221_hardening.sql` | 2.2.1 | Schema version guard, explicit grants |
 | `20261208010000_advisor_hardening.sql` | owner | Your Security Advisor fixes (already applied) |
 | `20261209000000_v222_security_community.sql` | **2.2.2** | Invitations, rate limits, the build guard, no hard deletes, upload-time storage quota, row caps, `search_path=''`, Community profiles and statistics |
+| `20261209010000_account_deletion_fix.sql` | 2.2.2 hotfix | Correct account deletion order and remove dependent usage records |
+
+**Important:** Apply the account deletion hotfix after the 2.2.2 security migration. If the security migration is rerun, apply the hotfix again afterwards.
+
 
 The 2.2.2 migration is **additive and rerunnable**. It:
 - creates objects with `if not exists`;

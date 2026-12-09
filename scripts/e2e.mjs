@@ -153,6 +153,63 @@ try {
   await shot(win, '06-timetable');
   log(`timetable imported in-app with OCR: ${tt.columns.length} days × ${tt.rows.length} rows, double period kept, original stored`);
 
+  // --- Modal typing regression ---
+  await go(win, 'Settings');
+  await win.getByText('Data & backups', { exact: true }).click();
+  await win.getByRole('button', { name: /Erase all data|Erase everything/ }).first().click();
+
+  const focusDialog = win.getByRole('dialog', { name: 'Erase all data?' });
+  const focusInput = focusDialog.getByLabel('Confirmation text');
+  const dangerButton = focusDialog.getByRole('button', { name: 'Erase everything' });
+
+  await focusInput.waitFor();
+  await win.waitForTimeout(100);
+  await focusInput.click();
+
+  assert.ok(await dangerButton.isDisabled());
+
+  const phrase = 'DELETE ALL MY DATA';
+  let entered = '';
+
+  for (const letter of phrase) {
+    await win.keyboard.type(letter);
+    await win.waitForTimeout(60);
+    entered += letter;
+    assert.equal(await focusInput.inputValue(), entered);
+    assert.ok(await focusInput.evaluate(el => document.activeElement === el), 'Input retained focus');
+  }
+
+  assert.ok(await dangerButton.isEnabled());
+  await win.keyboard.press('Escape');
+  await focusDialog.waitFor({ state: 'hidden' });
+
+  await go(win, 'Timetable');
+  log('Modal typing regression: all characters retained, confirmation protected, Escape works');
+
+  // --- Timetable typing regression ---
+  await win.getByRole('button', { name: /^Edit / }).first().click();
+  const headingInput = win.getByLabel('Column 1 heading');
+  await headingInput.waitFor();
+  await win.waitForTimeout(100);
+  await headingInput.fill('');
+  await headingInput.click();
+
+  let headingText = '';
+  for (const letter of 'Monday Test') {
+    await win.keyboard.type(letter);
+    await win.waitForTimeout(60);
+    headingText += letter;
+    assert.equal(await headingInput.inputValue(), headingText);
+    assert.ok(await headingInput.evaluate(el => document.activeElement === el));
+  }
+
+  await win.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
+  await headingInput.waitFor({ state: 'hidden' });
+
+  const unchangedTT = await win.evaluate(async id => window.api.db.get('timetables', id), tt.id);
+  assert.deepEqual(unchangedTT.columns, tt.columns);
+  log('Timetable typing regression: all characters retained and Cancel preserves the timetable');
+
   // --- quick add assessment on a timetable period → highlight ---
   const slot = await win.evaluate(async (id) => {
     const t = await window.api.db.get('timetables', id);
