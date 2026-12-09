@@ -1,0 +1,49 @@
+// Run by the UNCHANGED 2.2.0 code: upgrades the real 2.1.0 fixture to schema 6, then adds 2.2.0-era data.
+import { it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { AppDatabase } from '../electron/db';
+import { SCHEMA_VERSION } from '../shared/db-core';
+import { saveExamSeason } from '../shared/examseason';
+import { runAchievementSync } from '../shared/achievements';
+import pkg from '../package.json';
+
+const SRC = '/home/user/myp-student-hub/tests/fixtures/v2.1.0-data';
+const OUT = process.env.FIXTURE_OUT!;
+
+it('writes a populated 2.2.0 database', async () => {
+  if (SCHEMA_VERSION !== 6 || pkg.version !== '2.2.0') throw new Error('not 2.2.0 code');
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(OUT, 'Resources'), { recursive: true });
+  fs.copyFileSync(path.join(SRC, 'myp-student-hub.sqlite'), path.join(OUT, 'myp-student-hub.sqlite'));
+  fs.cpSync(path.join(SRC, 'Resources'), path.join(OUT, 'Resources'), { recursive: true });
+  const db = await AppDatabase.open(path.join(OUT, 'myp-student-hub.sqlite'));
+  const s = db.getSettings();
+  const year: any = db.get('academic_years', s.active_year_id!);
+  const subs = db.list('subjects') as any[];
+  const sub = (n: string) => subs.find((x) => x.academic_year_id === year.id && x.name.startsWith(n))!;
+  const periods = db.list('academic_periods') as any[];
+  const s1 = periods.find((p) => p.kind === 'semester' && p.academic_year_id === year.id && /1/.test(p.name));
+  // ~32 h of study in total (2.2.0: "Scholar"; 2.2.1 numbering: Gold Ignivar)
+  for (let i = 0; i < 30; i++) {
+    const d = new Date(Date.UTC(2026, 8, 1 + i, 16));
+    db.create('focus_logs', { subject_id: sub(i % 2 ? 'Chem' : 'Physics').id, started_at: d.toISOString(), ended_at: new Date(d.getTime() + 3600000).toISOString(), focus_minutes: 60, session_type: 'stopwatch', academic_year_id: year.id });
+  }
+  // Verified Semester 1 report: high GPA but effort 3 → 2.2.0 awarded effort medals from the GPA (wrong; corrected in 2.2.1)
+  db.create('reports', { academic_year_id: year.id, period_id: s1.id, report_type: 'semester1', title: 'Semester 1 report', issue_date: '2026-11-27', verified: true, counts_for_gpa: true, official_gpa: 4.0,
+    entries: [{ id: 's1e1', subject_name: 'Chemistry', subject_id: sub('Chem').id, myp_grade: 7, effort: 3 }, { id: 's1e2', subject_name: 'Physics', subject_id: sub('Physics').id, myp_grade: 6, effort: 3 }] });
+  // 2.2.0 exam season with an exam and lunch, and an exam report linked to it
+  const season: any = saveExamSeason(db as any, { id: null, academic_year_id: year.id, name: 'End-of-year examinations', start_date: '2027-06-09', end_date: '2027-06-11', parent_id: null, display_mode: 'replace', rotation: 'pause', resource_id: null,
+    items: [{ date: '2027-06-09', start: '08:30', end: '10:00', kind: 'exam', label: 'Chemistry paper 1', subject_id: sub('Chem').id, room: 'Hall' }, { date: '2027-06-09', start: '12:00', end: '12:45', kind: 'lunch', label: 'Lunch', subject_id: null, room: '' }] } as any);
+  db.create('reports', { academic_year_id: year.id, report_type: 'exam', title: 'Mock exam results', issue_date: '2026-12-01', verified: true, season_id: season?.id ?? null,
+    entries: [{ id: 'ex1', subject_name: 'Chemistry', subject_id: sub('Chem').id, percent: 81, total: 26, max_total: 32, exam_date: '2026-11-30' }] });
+  // 2.2.0 companion settings: a chosen look, palettes, a nickname, sounds on
+  db.setSettings({ gamification: { ...s.gamification, atlas_name: 'Sparky', atlas_look: 3, nova_look: 2, atlas_palette: 'jade', nova_palette: 'azure', sounds: true } } as any);
+  runAchievementSync(db as any, Date.parse('2026-12-07T12:00:00Z'));
+  console.log('counts', JSON.stringify(db.counts()));
+  console.log('achievements', JSON.stringify((db.list('achievements') as any[]).map((a) => a.key)));
+  await (db as any).flush?.();
+  db.close?.();
+  fs.rmSync(path.join(OUT, 'Backups'), { recursive: true, force: true });
+  fs.rmSync(path.join(OUT, 'myp-student-hub.sqlite.prev'), { force: true });
+});

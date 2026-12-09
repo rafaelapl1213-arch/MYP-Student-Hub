@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7B6CFF"/>
+      <stop offset="0.55" stop-color="#4F3FE0"/>
+      <stop offset="1" stop-color="#2A1F9E"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#120a5c" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+
+  <g filter="url(#sh)" fill="#fff">
+    <!-- mortarboard -->
+    <path d="M512 300 L790 420 L512 540 L234 420 Z"/>
+    <path d="M352 492 L352 600 C352 650 432 690 512 690 C592 690 672 650 672 600 L672 492 L512 562 Z" opacity="0.92"/>
+    <rect x="752" y="430" width="22" height="150" rx="11"/>
+    <circle cx="763" cy="600" r="26"/>
+  </g>
+  <!-- progress arc -->
+  <path d="M332 760 A250 250 0 0 0 692 760" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="22" stroke-linecap="round"/>
+  <path d="M332 760 A250 250 0 0 0 572 829.3" fill="none" stroke="#A7F3D0" stroke-width="22" stroke-linecap="round"/>
+</svg>

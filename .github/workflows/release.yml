@@ -1,0 +1,47 @@
+# Builds, tests, signs and publishes a release when a version tag (v2.2.1, …) is pushed.
+# Secrets (repository → Settings → Secrets and variables → Actions):
+#   UPDATE_SIGNING_KEY   Ed25519 private key (PEM) from `npm run release:keygen`. Required: unsigned releases are refused by the app.
+# No Apple Developer ID is used: the app is ad-hoc signed, so macOS asks the student to confirm the first open.
+name: release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tag must match package.json
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm audit --audit-level=low
+      - name: PostgreSQL 16 for the database tests (they must run, not skip)
+        run: |
+          brew install postgresql@16
+          echo "MYP_PG_BIN=$(brew --prefix postgresql@16)/bin" >> "$GITHUB_ENV"
+      - run: npm test
+        env:
+          MYP_REQUIRE_PG: '1'
+      - run: npm run dist:mac
+      - name: Release gate (production config, update key, no unsigned updater metadata, architectures, signatures)
+        run: node scripts/check-release.mjs release
+      - name: Sign the update manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          awk "/^## ${GITHUB_REF_NAME#v}/{f=1;next} /^## /{f=0} f" CHANGELOG.md > release/notes.md || true
+          node scripts/release-manifest.mjs release release/notes.md
+          (cd release && shasum -a 256 MYP-Student-Hub-*.dmg MYP-Student-Hub-*.zip > SHA256SUMS.txt)
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "MYP Student Hub ${GITHUB_REF_NAME#v}" --notes-file release/notes.md \
+            release/MYP-Student-Hub-*.dmg release/MYP-Student-Hub-*.zip release/latest.json release/latest.json.sig release/SHA256SUMS.txt

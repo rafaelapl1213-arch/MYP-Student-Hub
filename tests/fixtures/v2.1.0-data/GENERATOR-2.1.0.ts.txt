@@ -1,0 +1,54 @@
+// Run by the UNCHANGED 2.1.0 code: upgrades the real 2.0.1 fixture to schema 5, then adds 2.1.0-era data.
+import { it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { AppDatabase } from '../../electron/db';
+import { SCHEMA_VERSION } from '../../shared/db-core';
+
+const SRC = '/home/user/myp-student-hub/tests/fixtures/v2.0.1-data';
+const OUT = process.env.FIXTURE_OUT!;
+
+it('writes a populated 2.1.0 database', async () => {
+  fs.rmSync(OUT, { recursive: true, force: true });
+  fs.mkdirSync(path.join(OUT, 'Resources'), { recursive: true });
+  fs.copyFileSync(path.join(SRC, 'myp-student-hub.sqlite'), path.join(OUT, 'myp-student-hub.sqlite'));
+  fs.cpSync(path.join(SRC, 'Resources'), path.join(OUT, 'Resources'), { recursive: true });
+  const db = await AppDatabase.open(path.join(OUT, 'myp-student-hub.sqlite'));
+  if (SCHEMA_VERSION !== 5) throw new Error('not 2.1.0 code');
+  const s = db.getSettings();
+  const year: any = db.get('academic_years', s.active_year_id!);
+  db.update('academic_years', year.id, { start_date: '2026-08-10', end_date: '2027-06-25' });
+  const subs = db.list('subjects') as any[];
+  const sub = (n: string) => subs.find((x) => x.academic_year_id === year.id && x.name.startsWith(n))!.id;
+  const periods = db.list('academic_periods') as any[];
+  let s1 = periods.find((p) => p.kind === 'semester' && p.academic_year_id === year.id && /1/.test(p.name));
+  if (!s1) s1 = db.create('academic_periods', { academic_year_id: year.id, name: 'Semester 1', kind: 'semester', start_date: '2026-08-10', end_date: '2027-01-29', sort_order: 1 });
+  let s2 = periods.find((p) => p.kind === 'semester' && p.academic_year_id === year.id && /2/.test(p.name));
+  if (!s2) s2 = db.create('academic_periods', { academic_year_id: year.id, name: 'Semester 2', kind: 'semester', start_date: '2027-02-01', end_date: '2027-06-25', sort_order: 3 });
+  const i1 = periods.find((p) => p.kind === 'interim' && p.academic_year_id === year.id) ?? db.create('academic_periods', { academic_year_id: year.id, name: 'Interim 1', kind: 'interim', start_date: '2026-08-10', end_date: '2026-10-23', parent_id: s1.id, sort_order: 0 });
+  const A = (title: string, subj: string, date: string, levels: any, o: any = {}) => db.create('assessments', { subject_id: sub(subj), title, date, classification: 'summative', levels, academic_year_id: year.id, ...o });
+  A('Stoichiometry test (no period, inside Semester 1)', 'Chem', '2026-10-05', { A: 6, B: null, C: 5, D: null });
+  A('Kinematics lab (explicit Semester 1)', 'Physics', '2026-11-12', { A: null, B: 7, C: 6, D: null }, { period_id: s1.id });
+  A('Lab report draft (no period, before the year starts)', 'Chem', '2026-07-30', { A: 5, B: 5, C: null, D: null });
+  A('Planned practical (no period, dated in Semester 2)', 'Physics', '2027-02-15', { A: null, B: null, C: 6, D: 6 });
+  db.create('grade_checks', { subject_id: sub('Physics'), academic_year_id: year.id, status: 'confirmed', confirmed_grade: 7, confirmed_on: '2026-11-20', teacher: 'Mr Rivera', notes: 'Discussed after the lab' });
+  db.create('reports', { academic_year_id: year.id, period_id: i1.id, report_type: 'interim1', title: 'Interim 1 report', issue_date: '2026-10-30', verified: true, entries: [{ id: 'r1e1', subject_name: 'Chemistry', ib_grade: 6 }, { id: 'r1e2', subject_name: 'Physics', ib_grade: 5 }] });
+  const past = db.create('academic_years', { name: '2025–2026', start_date: '2025-08-11', end_date: '2026-06-26', grade_level: 'Grade 9', status: 'archived', unlocked: true }) as any;
+  db.create('reports', { academic_year_id: past.id, report_type: 'semester2', title: 'Grade 9 Semester 2', issue_date: '2026-06-20', verified: true, counts_for_gpa: true, entries: [{ id: 'pe1', subject_name: 'Mathematics', myp_grade: 5 }, { id: 'pe2', subject_name: 'Physics', myp_grade: 6 }, { id: 'pe3', subject_name: 'History', myp_grade: 5 }] });
+  db.create('time_blocks', { title: 'Swimming', start_time: '18:00', end_time: '19:30', start_date: '2026-09-01', repeat: 'days', days: [2, 4], availability: 'busy' });
+  db.create('events', { title: 'Mid-year exams', kind: 'exam_session', start: '2027-01-18T00:00', end: '2027-01-22T23:59', all_day: true, academic_year_id: year.id });
+  db.create('exams', { title: 'Chemistry mid-year', subject_id: sub('Chem'), date: '2027-01-19', time: '08:00', duration_minutes: 90, academic_year_id: year.id });
+  db.create('focus_logs', { subject_id: sub('Chem'), started_at: '2026-11-02T16:00:00Z', ended_at: '2026-11-02T17:00:00Z', focus_minutes: 60, session_type: 'stopwatch', academic_year_id: year.id });
+  db.create('focus_logs', { subject_id: sub('Physics'), started_at: '2026-11-03T16:00:00Z', ended_at: '2026-11-03T16:25:00Z', focus_minutes: 25, session_type: 'pomodoro', academic_year_id: year.id });
+  db.create('focus_logs', { started_at: '2026-11-03T16:25:00Z', ended_at: '2026-11-03T16:30:00Z', focus_minutes: 5, kind: 'short_break', session_type: 'pomodoro', academic_year_id: year.id });
+  db.create('focus_logs', { subject_id: sub('Chem'), started_at: '2026-11-04T18:00:00Z', ended_at: '2026-11-04T18:45:00Z', focus_minutes: 45, session_type: 'manual', academic_year_id: year.id });
+  db.create('study_sessions', { title: 'Physics revision', subject_id: sub('Physics'), start: '2026-11-03T17:00', end: '2026-11-03T17:30', status: 'completed', actual_minutes: 30, academic_year_id: year.id });
+  db.create('study_sessions', { title: 'Cancelled session', start: '2026-11-05T17:00', end: '2026-11-05T18:00', status: 'cancelled', academic_year_id: year.id });
+  const orig = db.create('assignments', { title: 'Optics test', item_type: 'assessment', classification: 'summative', format: 'test', subject_id: sub('Physics'), due_date: '2026-11-20', criteria: ['A', 'B'], academic_year_id: year.id }) as any;
+  db.create('assignments', { title: 'Optics test', item_type: 'assessment', classification: 'summative', format: 'test', subject_id: sub('Physics'), due_date: '2026-11-25', catch_up: true, original_id: orig.id, start_time: '11:40', end_time: '12:10', academic_year_id: year.id });
+  console.log('counts', JSON.stringify(db.counts()));
+  await (db as any).flush?.();
+  db.close?.();
+  fs.rmSync(path.join(OUT, 'Backups'), { recursive: true, force: true });
+  fs.rmSync(path.join(OUT, 'myp-student-hub.sqlite.prev'), { force: true });
+});
