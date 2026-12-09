@@ -18,7 +18,7 @@
     "test:e2e:cloud": "node scripts/e2e-cloud.mjs",
     "start": "electron .",
     "icons": "node scripts/make-icons.mjs",
-    "dist:mac": "npm run build && electron-builder --mac dmg zip --arm64 --x64",
+    "dist:mac": "npm run build && electron-builder --mac dmg zip --arm64 --x64 --publish never",
     "dist:mac:arm64": "npm run build && electron-builder --mac dmg zip --arm64",
     "dist:mac:x64": "npm run build && electron-builder --mac dmg zip --x64",
     "dist:linux-dir": "npm run build && electron-builder --linux dir",
